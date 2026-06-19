@@ -1,0 +1,65 @@
+version: "3.9"
+
+services:
+
+  # ── PostgreSQL ───────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: jobclassifier_postgres
+    environment:
+      POSTGRES_DB:       jobclassifier
+      POSTGRES_USER:     classifier
+      POSTGRES_PASSWORD: classifier
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U classifier -d jobclassifier"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── LocalStack (fake AWS) ────────────────────────────────────────
+  localstack:
+    image: localstack/localstack:3.4
+    container_name: jobclassifier_localstack
+    ports:
+      - "4567:4566"
+    environment:
+      SERVICES: s3
+      DEBUG: 0
+    volumes:
+      - localstack_data:/var/lib/localstack
+
+  # ── FastAPI Application ──────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jobclassifier_app
+    ports:
+      - "8001:8000"
+    environment:
+      ENVIRONMENT:            development
+      DATABASE_URL:           postgresql://classifier:classifier@postgres:5432/jobclassifier
+      AWS_ENDPOINT_URL:       http://localstack:4566
+      AWS_ACCESS_KEY_ID:      test
+      AWS_SECRET_ACCESS_KEY:  test
+      AWS_REGION:             us-east-1
+      S3_MODEL_BUCKET:        job-classifier-models
+      MODEL_VERSION:          v1
+      LOG_LEVEL:              INFO
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    volumes:
+      - .:/app               # live code reload during development
+      - ./data:/app/data     # share dataset files with container
+    restart: on-failure
+
+volumes:
+  postgres_data:
+  localstack_data:

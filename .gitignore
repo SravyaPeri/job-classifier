@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Environment variables — NEVER commit this
+.env
+
+# Data files — can be regenerated with scripts/generate_dataset.py
+data/raw/
+data/processed/
+
+# Model artifacts — stored in S3, not git
+*.joblib
+*.pkl
+*.pickle
+
+# Test artifacts
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# Notebooks (checkpoints)
+.ipynb_checkpoints/
+
+# Logs
+*.log
